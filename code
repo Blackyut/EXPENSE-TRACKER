@@ -1,0 +1,80 @@
+import sqlite3
+from datetime import datetime
+
+# Connect to database
+conn = sqlite3.connect("expense_tracker.db")
+cursor = conn.cursor()
+
+# Create table
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS expenses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    type TEXT,
+    category TEXT,
+    amount REAL,
+    date TEXT
+)
+""")
+conn.commit()
+
+def add_transaction():
+    t_type = input("Enter type (Income/Expense): ").capitalize()
+    category = input("Enter category: ")
+    amount = float(input("Enter amount: "))
+    date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    cursor.execute(
+        "INSERT INTO expenses (type, category, amount, date) VALUES (?, ?, ?, ?)",
+        (t_type, category, amount, date)
+    )
+    conn.commit()
+    print("✅ Transaction added successfully\n")
+
+def view_transactions():
+    cursor.execute("SELECT * FROM expenses")
+    rows = cursor.fetchall()
+
+    print("\nID | TYPE | CATEGORY | AMOUNT | DATE")
+    print("-" * 50)
+    for row in rows:
+        print(row)
+    print()
+
+def summary():
+    cursor.execute("SELECT SUM(amount) FROM expenses WHERE type='Income'")
+    income = cursor.fetchone()[0] or 0
+
+    cursor.execute("SELECT SUM(amount) FROM expenses WHERE type='Expense'")
+    expense = cursor.fetchone()[0] or 0
+
+    balance = income - expense
+
+    print("\n📊 SUMMARY")
+    print(f"Total Income  : ₹{income}")
+    print(f"Total Expense : ₹{expense}")
+    print(f"Balance       : ₹{balance}\n")
+
+def main_menu():
+    while True:
+        print("===== EXPENSE TRACKER =====")
+        print("1. Add Transaction")
+        print("2. View Transactions")
+        print("3. View Summary")
+        print("4. Exit")
+
+        choice = input("Enter choice: ")
+
+        if choice == "1":
+            add_transaction()
+        elif choice == "2":
+            view_transactions()
+        elif choice == "3":
+            summary()
+        elif choice == "4":
+            print("👋 Exiting... Thank you!")
+            break
+        else:
+            print("❌ Invalid choice\n")
+
+main_menu()
+conn.close()
